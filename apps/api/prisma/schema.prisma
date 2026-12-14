@@ -1,0 +1,346 @@
+// PULSE Fitness CRM — модель данных
+// PostgreSQL + Prisma. Описывает: пользователей с ролями, клиентов,
+// тарифы, абонементы, посещения и (заглушками) тренеров и занятия.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────── Роли и доступ ─────────────────────────
+// Разные «аки»: владелец сети, администратор клуба, тренер, клиент.
+enum Role {
+  OWNER     // владелец / суперадмин
+  MANAGER   // администратор клуба (ресепшн)
+  TRAINER   // тренер
+  CLIENT    // клиент мобильного приложения
+}
+
+// Учётная запись для входа. Один аккаунт = один человек.
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  phone        String?   @unique
+  passwordHash String
+  fullName     String
+  role         Role      @default(CLIENT)
+  isActive     Boolean   @default(true)
+
+  // Профиль сотрудника
+  jobTitle     String?
+  description  String?
+  sortOrder    Int       @default(0)
+
+  // Сеть, в которой работает сотрудник
+  tenant       Tenant?   @relation(fields: [tenantId], references: [id])
+  tenantId     String?
+  // Домашний филиал по умолчанию; реальный доступ — через assignments
+  club         Club?     @relation(fields: [clubId], references: [id])
+  clubId       String?
+  // На каких филиалах работает сотрудник (многие-ко-многим)
+  assignments  StaffAssignment[]
+
+  // Если это клиент — связь с его клиентской карточкой
+  member       Member?
+  // Если это тренер — его профиль
+  trainer      Trainer?
+  // Задачи
+  tasksAssigned Task[]  @relation("TaskAssignee")
+  tasksAuthored Task[]  @relation("TaskAuthor")
+  // Лиды (заявки)
+  leadsManaged  Lead[]  @relation("LeadManager")
+
+  refreshTokenHash String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([role])
+  @@index([tenantId])
+}
+
+// ───────────────────────── Клуб ─────────────────────────
+model Club {
+  id        String   @id @default(uuid())
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+  tenantId  String?
+  name      String
+  address   String?
+  timezone  String   @default("Europe/Moscow")
+  users     User[]
+  staff     StaffAssignment[]
+  members   Member[]      @relation("HomeClub")
+  plans     Plan[]
+  trainers  Trainer[]
+  sessions  ClassSession[]
+  checkIns  CheckIn[]
+  tasks     Task[]
+  leads     Lead[]
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────── Клиент (карточка) ─────────────────────────
+model Member {
+  id           String        @id @default(uuid())
+  // Привязка к учётке для входа в приложение (опционально)
+  user         User?         @relation(fields: [userId], references: [id])
+  userId       String?       @unique
+
+  // Клиент принадлежит сети — общая база на все филиалы
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  tenantId     String
+  // Домашний филиал (необязательно)
+  homeClub     Club?         @relation("HomeClub", fields: [homeClubId], references: [id])
+  homeClubId   String?
+
+  fullName     String
+  phone        String
+  email        String?
+  birthDate    DateTime?
+  notes        String?
+  joinedAt     DateTime      @default(now())
+
+  memberships  Membership[]
+  checkIns     CheckIn[]
+  bookings     Booking[]
+
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([tenantId])
+  @@index([phone])
+}
+
+// ───────────────────────── Тариф (план абонемента) ─────────────────────────
+model Plan {
+  id           String       @id @default(uuid())
+  // Тариф уровня сети — по умолчанию действует во всех филиалах
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  tenantId     String
+  // Если задан филиал — тариф только для него (опционально)
+  club         Club?        @relation(fields: [clubId], references: [id])
+  clubId       String?
+  name         String       // «Старт», «Безлимит», «Премиум»
+  priceCents   Int          // храним в копейках, без float
+  durationDays Int          // срок действия
+  visitLimit   Int?         // null = безлимит
+  isActive     Boolean      @default(true)
+  memberships  Membership[]
+
+  @@index([tenantId])
+}
+
+enum MembershipStatus {
+  ACTIVE
+  EXPIRING   // вычисляемый «скоро истекает» можно держать денормализованно
+  FROZEN
+  EXPIRED
+}
+
+// ───────────────────────── Абонемент (купленный) ─────────────────────────
+model Membership {
+  id            String           @id @default(uuid())
+  member        Member           @relation(fields: [memberId], references: [id])
+  memberId      String
+  plan          Plan             @relation(fields: [planId], references: [id])
+  planId        String
+
+  status        MembershipStatus @default(ACTIVE)
+  startDate     DateTime         @default(now())
+  endDate       DateTime
+  visitsLeft    Int?             // null = безлимит
+  frozenUntil   DateTime?
+
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([memberId])
+  @@index([status])
+}
+
+// ───────────────────────── Посещение (проходная) ─────────────────────────
+model CheckIn {
+  id         String    @id @default(uuid())
+  member     Member    @relation(fields: [memberId], references: [id])
+  memberId   String
+  // В каком филиале был визит
+  club       Club      @relation(fields: [clubId], references: [id])
+  clubId     String
+  enteredAt  DateTime  @default(now())
+  leftAt     DateTime?
+
+  @@index([memberId])
+  @@index([clubId, enteredAt])
+}
+
+// ───────────────────────── Тренер (заглушка модуля) ─────────────────────────
+model Trainer {
+  id           String   @id @default(uuid())
+  user         User     @relation(fields: [userId], references: [id])
+  userId       String   @unique
+  club         Club     @relation(fields: [clubId], references: [id])
+  clubId       String
+  specialty    String?
+  bio          String?
+  instagram    String?
+  telegram     String?
+  vk           String?
+  youtube      String?
+  // {"mon":{"active":true,"start":"09:00","end":"18:00"}, ...}
+  workingHours Json?
+  sessions     ClassSession[]
+  createdAt    DateTime @default(now())
+}
+
+enum SessionType {
+  GROUP           // групповое занятие
+  PERSONAL        // персональная тренировка
+  TRIAL_PERSONAL  // пробная персональная тренировка
+}
+
+// ───────────────────────── Групповое занятие ─────────────────────────
+model ClassSession {
+  id        String      @id @default(uuid())
+  club      Club        @relation(fields: [clubId], references: [id])
+  clubId    String
+  title     String                    // «Йога», «Функционалка», «Бокс»
+  type      SessionType @default(GROUP)
+  trainer   Trainer?    @relation(fields: [trainerId], references: [id])
+  trainerId String?
+  startsAt  DateTime
+  endsAt    DateTime
+  capacity  Int         @default(15)  // мест всего
+  bookings  Booking[]
+  createdAt DateTime    @default(now())
+
+  @@index([clubId, startsAt])
+  @@index([trainerId, startsAt])
+}
+
+enum BookingStatus {
+  BOOKED
+  ATTENDED
+  CANCELLED
+}
+
+// ───────────────────────── Запись клиента на занятие ─────────────────────────
+model Booking {
+  id        String        @id @default(uuid())
+  session   ClassSession  @relation(fields: [sessionId], references: [id])
+  sessionId String
+  member    Member        @relation(fields: [memberId], references: [id])
+  memberId  String
+  status    BookingStatus @default(BOOKED)
+  createdAt DateTime      @default(now())
+
+  // Один клиент не может записаться на одно занятие дважды
+  @@unique([sessionId, memberId])
+  @@index([memberId])
+}
+
+// ───────────────────────── Задачи от администратора ─────────────────────────
+model Task {
+  id          String    @id @default(uuid())
+  club        Club      @relation(fields: [clubId], references: [id])
+  clubId      String
+  title       String
+  description String?
+  dueDate     DateTime?
+  isDone      Boolean   @default(false)
+  doneAt      DateTime?
+
+  // Кому назначена
+  assignee    User      @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  assigneeId  String
+  // Кто создал
+  author      User      @relation("TaskAuthor", fields: [authorId], references: [id])
+  authorId    String
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([assigneeId, isDone])
+  @@index([clubId])
+}
+
+// ───────────────────────── Заявки (Leads CRM) ─────────────────────────
+enum LeadStage {
+  NEW           // Неразобранные
+  NO_RESPONSE   // Нет ответа
+  FIRST_CONTACT // Первичный контакт
+  TRIAL         // Пробная тренировка
+  CONVERTED     // Успешно реализованные
+  DECLINED      // Отказался
+}
+
+enum LeadSource {
+  APP           // Регистрация через приложение
+  WHATSAPP
+  TELEGRAM
+  INSTAGRAM
+  VK
+  PHONE
+  WALK_IN
+  OTHER
+}
+
+model Lead {
+  id          String      @id @default(uuid())
+  club        Club        @relation(fields: [clubId], references: [id])
+  clubId      String
+  name        String
+  phone       String?
+  email       String?
+  source      LeadSource  @default(APP)
+  stage       LeadStage   @default(NEW)
+  notes       String?
+  manager     User?       @relation("LeadManager", fields: [managerId], references: [id])
+  managerId   String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([clubId, stage])
+}
+
+// ───────────────────────── Мультиарендность ─────────────────────────
+enum TenantPlan {
+  TRIAL
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+// Арендатор = компания-клиент платформы (одна сеть/студия).
+// Владеет несколькими клубами-локациями. Управляется из superadmin-панели.
+model Tenant {
+  id        String     @id @default(uuid())
+  name      String
+  plan      TenantPlan @default(TRIAL)
+  isActive  Boolean    @default(true)
+  // white-label настройки (бренд, домен) — на будущее
+  brandName String?
+  brandColor String?   @default("#d8fb2e")
+  clubs     Club[]
+  users     User[]
+  members   Member[]
+  plans     Plan[]
+  createdAt DateTime   @default(now())
+
+  @@index([plan])
+}
+
+// ───────────────────────── Назначение сотрудника на филиал ─────────────────────────
+// Многие-ко-многим: сотрудник ↔ филиалы. Тренер может работать в нескольких залах.
+model StaffAssignment {
+  id      String @id @default(uuid())
+  user    User   @relation(fields: [userId], references: [id])
+  userId  String
+  club    Club   @relation(fields: [clubId], references: [id])
+  clubId  String
+
+  @@unique([userId, clubId])
+  @@index([clubId])
+}

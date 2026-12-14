@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "PULSE Staff",
+    "slug": "pulse-staff",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "pulse",
+    "userInterfaceStyle": "dark",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "ru.pulse.staff" },
+    "android": { "package": "ru.pulse.staff" },
+    "web": { "bundler": "metro", "title": "PULSE — Приложение для тренера" },
+    "plugins": ["expo-secure-store"]
+  }
+}

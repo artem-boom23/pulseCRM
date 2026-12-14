@@ -1,0 +1,2 @@
+{ "extends": "expo/tsconfig.base", "compilerOptions": { "strict": true, "baseUrl": "./",
+  "paths": { "@pulse/shared": ["../../packages/shared/src"] } } }

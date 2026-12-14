@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "PULSE",
+    "slug": "pulse-client",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": { "bundleIdentifier": "ru.pulse.client", "supportsTablet": true },
+    "android": { "package": "ru.pulse.client" },
+    "web": { "bundler": "metro", "title": "PULSE — Приложение для клиента" }
+  }
+}

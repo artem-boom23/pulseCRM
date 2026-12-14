@@ -1,0 +1,175 @@
+/* ── Staff section ─────────────────────────────── */
+
+.sf-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Table wrapper */
+.sf-table-wrap {
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.sf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.sf-table thead th {
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.sf-table tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background .12s;
+}
+.sf-table tbody tr:last-child { border-bottom: none; }
+.sf-table tbody tr:hover { background: rgba(255,255,255,.03); }
+
+.sf-table td {
+  padding: 12px 14px;
+  vertical-align: middle;
+}
+
+/* Row states */
+.sf-row-inactive { opacity: .55; }
+
+/* Column widths */
+.sf-th-num,
+.sf-td-num { width: 40px; text-align: center; color: var(--muted); font-size: 12px; }
+
+.sf-th-photo,
+.sf-td-photo { width: 48px; }
+
+/* Avatar */
+.sf-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Name */
+.sf-td-name { white-space: nowrap; }
+.sf-fullname { font-weight: 600; }
+.sf-inactive-tag {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 10px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* Muted cells */
+.sf-td-muted { color: var(--muted); white-space: nowrap; }
+
+/* Description */
+.sf-td-desc { max-width: 220px; }
+.sf-desc-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* Role badges */
+.sf-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sf-badge-owner   { background: rgba(216,251,46,.15); color: #d8fb2e; }
+.sf-badge-manager { background: rgba(54,230,198,.15);  color: #36e6c6; }
+.sf-badge-trainer { background: rgba(122,162,255,.15); color: #7aa2ff; }
+.sf-badge-inactive{ background: rgba(255,255,255,.06); color: var(--muted); }
+
+/* Actions */
+.sf-td-actions {
+  width: 72px;
+  white-space: nowrap;
+  text-align: right;
+}
+.sf-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.sf-edit-btn    { color: var(--muted); }
+.sf-archive-btn { color: var(--muted); }
+.sf-restore-btn { color: #36e6c6; }
+.sf-edit-btn:hover    { background: rgba(255,255,255,.08); color: var(--lime); }
+.sf-archive-btn:hover { background: rgba(239,68,68,.12); color: #ef4444; }
+.sf-restore-btn:hover { background: rgba(54,230,198,.12); }
+
+/* Modal overrides */
+.sf-modal { max-width: 580px; }
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.modal-header h2 { margin: 0; }
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  line-height: 1;
+  transition: background .15s, color .15s;
+  flex-shrink: 0;
+}
+.modal-close:hover { background: rgba(255,255,255,.08); color: var(--text); }
+.sf-textarea { resize: vertical; min-height: 72px; }
+.sf-err { color: #ef4444; font-size: 13px; margin-top: -8px; }
+
+.sf-tmp-password {
+  background: var(--bg);
+  border: 1px solid var(--lime);
+  border-radius: 12px;
+  padding: 16px;
+  font-family: monospace;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--lime);
+  text-align: center;
+  letter-spacing: 2px;
+  margin-bottom: 24px;
+}
